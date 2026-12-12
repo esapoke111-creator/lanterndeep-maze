@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanterndeep — a maze of keys, traps and fog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section id="stage">
+    <header id="hud">
+      <div class="brand"><span class="flame"></span>Lanterndeep</div>
+      <div class="stat"><label>Level</label><strong id="hud-level">1</strong></div>
+      <div class="stat big"><label>Time</label><strong id="hud-time">0:00.0</strong></div>
+      <div class="stat big"><label>Steps</label><strong id="hud-steps">0</strong></div>
+      <div class="stat"><label>Score</label><strong id="hud-score">0</strong></div>
+      <div class="stat"><label>Best</label><strong id="hud-best">—</strong></div>
+    </header>
+    <div id="board-wrap">
+      <canvas id="board" width="640" height="640"></canvas>
+      <div id="toast" aria-live="polite"></div>
+      <div id="overlay" class="hidden">
+        <div class="card">
+          <h1 id="overlay-title">Level clear!</h1>
+          <p id="overlay-sub">The lantern gutters, then steadies.</p>
+          <div id="overlay-stats"></div>
+          <button id="overlay-btn" type="button">Descend to level 2</button>
+        </div>
+      </div>
+    </div>
+    <footer id="items">
+      <span id="item-key" class="chip">🗝 Key <b>0/1</b></span>
+      <span id="item-gem" class="chip">◆ Gems <b>0</b></span>
+      <span id="item-compass" class="chip">🧭 Compass <b>3</b> <kbd>C</kbd></span>
+      <span id="item-hammer" class="chip">🔨 Hammer <b>1</b> <kbd>H</kbd></span>
+      <span id="item-oil" class="chip">🪔 Lantern <b>full</b></span>
+      <span class="spacer"></span>
+      <button id="btn-compass" type="button">Compass ping</button>
+      <button id="btn-hammer" type="button">Break cracked wall</button>
+      <button id="btn-restart" type="button">Restart level</button>
+      <button id="btn-sound" type="button">Sound on</button>
+    </footer>
+  </section>
+  <aside id="side">
+    <h2>Map — fills as you explore</h2>
+    <canvas id="minimap" width="330" height="330"></canvas>
+    <div id="legend">
+      <span><i class="sw you"></i>You</span>
+      <span><i class="sw exit"></i>Exit portal</span>
+      <span><i class="sw key"></i>Key</span>
+      <span><i class="sw door"></i>Locked door</span>
+      <span><i class="sw trap"></i>Spike trap</span>
+      <span><i class="sw gem"></i>Gem</span>
+    </div>
+    <div id="objective">
+      <h3>Objective</h3>
+      <p id="objective-text">Find the brass key, open the locked door, and reach the glowing exit portal. Dead ends hide gems — but spike traps steal 5 seconds.</p>
+    </div>
+    <div id="howto">
+      <h3>How to play</h3>
+      <ul>
+        <li><b>WASD / arrow keys</b> — move, one tile per step</li>
+        <li><b>Mouse click</b> — walk to any tile you can see a path to</li>
+        <li><b>C</b> — compass ping: golden trail to the key or exit (3 per level)</li>
+        <li><b>H</b> — hammer: smash a cracked wall into a shortcut</li>
+        <li><b>R</b> — restart the level · <b>M</b> — mute</li>
+      </ul>
+      <p>Every level is bigger, darker and meaner: more traps, a second locked door, and a lantern that burns lower. Wrong turns cost time and steps — your score remembers both.</p>
+    </div>
+  </aside>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
