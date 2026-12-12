@@ -288,12 +288,37 @@ function moveWarden() {
   if (state.wardenStep % 2 !== 0) return;
   const data = state.data;
   const px = Math.round(state.player.x), py = Math.round(state.player.y);
-  const path = findPath(data.grid, data.cols, data.rows,
-    Math.round(state.warden.x), Math.round(state.warden.y), px, py, null);
-  if (path && path.length) {
-    state.warden = { x: path[0][0], y: path[0][1] };
+  const fleeing = state.wardenFleeUntil && performance.now() < state.wardenFleeUntil;
+  if (fleeing) {
+    // Sunfruit power: the hunter becomes the hunted and runs from your light.
+    const wx = Math.round(state.warden.x), wy = Math.round(state.warden.y);
+    let bestStep = null, bestDist = -1;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = wx + dx, ny = wy + dy;
+      if (tileAt(nx, ny) !== TILE.FLOOR) continue;
+      const d = Math.hypot(nx - px, ny - py);
+      if (d > bestDist) { bestDist = d; bestStep = [nx, ny]; }
+    }
+    if (bestStep) state.warden = { x: bestStep[0], y: bestStep[1] };
+  } else {
+    const path = findPath(data.grid, data.cols, data.rows,
+      Math.round(state.warden.x), Math.round(state.warden.y), px, py, null);
+    if (path && path.length) {
+      state.warden = { x: path[0][0], y: path[0][1] };
+    }
   }
   if (Math.round(state.warden.x) === px && Math.round(state.warden.y) === py) {
+    if (fleeing) {
+      state.score += 300;
+      audio.key();
+      burst(px, py, '#ffd23e', 40, 3);
+      floater(px, py, 'WARDEN BANISHED +300', '#ffe9a8');
+      toast('You banished the Warden! +300 points.');
+      state.warden = { x: data.wardenSpawn[0], y: data.wardenSpawn[1] };
+      state.wardenFleeUntil = 0;
+      updateHud(performance.now());
+      return;
+    }
     state.penaltySec += 10;
     state.score = Math.max(0, state.score - 150);
     state.shake = 1;
@@ -389,6 +414,15 @@ function collectAt(x, y) {
       toast('Lantern oil! Your light burns wider.');
       revealAround(x, y);
     }
+  }
+  if (data.sunfruit && !data.sunfruit.taken && data.sunfruit.x === x && data.sunfruit.y === y) {
+    data.sunfruit.taken = true;
+    state.wardenFleeUntil = performance.now() + 8000;
+    state.score += 100;
+    audio.key();
+    burst(x, y, '#ffd23e', 36, 2.8);
+    floater(x, y, 'SUNFRUIT! WARDEN FLEES', '#ffe9a8');
+    toast('Sunfruit power! The Warden flees for 8 seconds — hunt it for +300!');
   }
   if (data.scroll && !data.scroll.taken && data.scroll.x === x && data.scroll.y === y) {
     data.scroll.taken = true;
@@ -772,7 +806,11 @@ function setupShot(kind) {
   }));
   for (const portal of state.data.portals || []) revealAround(portal.x, portal.y);
   if (state.data.scroll) revealAround(state.data.scroll.x, state.data.scroll.y);
+  if (state.data.sunfruit) revealAround(state.data.sunfruit.x, state.data.sunfruit.y);
   renderProgress();
+  // Keep the demo toast fully visible in the still frame.
+  clearTimeout(toast.timer);
+  el('toast').classList.add('show');
   // Settle the demo run: clear transient bursts and score popups so the
   // screenshot shows the board itself, mid-run.
   state.particles = [];

@@ -309,6 +309,30 @@ export function drawBoard(ctx, canvas, state, t) {
         ctx.fillStyle = theme.wallTop;
         roundRect(ctx, sx + 1.5, sy + 1.5, tile - 3, tile * 0.62, Math.min(5, tile * 0.16));
         ctx.fill();
+        // Procedural brick courses + creeping ivy: texture, not flat colour.
+        if (tile >= 15) {
+          ctx.strokeStyle = 'rgba(0,0,0,.20)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(sx + 2, sy + tile * 0.34);
+          ctx.lineTo(sx + tile - 2, sy + tile * 0.34);
+          const seam = (x + y) % 2 ? 0.32 : 0.66;
+          ctx.moveTo(sx + tile * seam, sy + 2);
+          ctx.lineTo(sx + tile * seam, sy + tile * 0.34);
+          ctx.moveTo(sx + tile * (1 - seam), sy + tile * 0.34);
+          ctx.lineTo(sx + tile * (1 - seam), sy + tile * 0.62);
+          ctx.stroke();
+          if ((x * 13 + y * 29) % 11 === 0) {
+            ctx.fillStyle = 'rgba(94,199,120,.75)';
+            for (let leaf = 0; leaf < 4; leaf++) {
+              const lx = sx + tile * (0.18 + ((x * 7 + leaf * 23) % 60) / 100);
+              const ly = sy + tile * (0.1 + ((y * 5 + leaf * 31) % 42) / 100);
+              ctx.beginPath();
+              ctx.ellipse(lx, ly, tile * 0.075, tile * 0.05, leaf, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
         // Wall torches on a deterministic sprinkle of walls.
         if ((x * 31 + y * 17) % 23 === 0 && tile >= 17) {
           const fx = sx + tile / 2, fy = sy + tile * 0.34;
@@ -343,6 +367,23 @@ export function drawBoard(ctx, canvas, state, t) {
         ctx.strokeStyle = 'rgba(255,255,255,.045)';
         ctx.lineWidth = 1;
         ctx.strokeRect(sx + 0.5, sy + 0.5, tile - 1, tile - 1);
+        // Worn stone: deterministic speckles and the odd hairline crack.
+        if (tile >= 15) {
+          ctx.fillStyle = 'rgba(255,255,255,.07)';
+          for (let s = 0; s < 3; s++) {
+            const px = sx + tile * (((x * 37 + y * 11 + s * 41) % 80) + 10) / 100;
+            const py = sy + tile * (((x * 17 + y * 43 + s * 29) % 80) + 10) / 100;
+            ctx.fillRect(px, py, Math.max(1.4, tile * 0.045), Math.max(1.4, tile * 0.045));
+          }
+          if ((x * 19 + y * 7) % 13 === 0) {
+            ctx.strokeStyle = 'rgba(0,0,0,.28)';
+            ctx.beginPath();
+            ctx.moveTo(sx + tile * 0.2, sy + tile * 0.8);
+            ctx.lineTo(sx + tile * 0.45, sy + tile * 0.55);
+            ctx.lineTo(sx + tile * 0.72, sy + tile * 0.62);
+            ctx.stroke();
+          }
+        }
         const trap = trapAt.get(key(x, y));
         if (trap) drawTrap(ctx, sx, sy, tile, trap.sprung);
         const door = doorAt.get(key(x, y));
@@ -438,6 +479,29 @@ export function drawBoard(ctx, canvas, state, t) {
     ctx.restore();
     drawLabel(ctx, cx, cy - tile * 0.42, tile, 'SCROLL', '#ffe9b0');
   }
+  // Sunfruit: eat it and the hunt flips — the Warden flees for 8 seconds.
+  if (data.sunfruit && !data.sunfruit.taken && state.explored.has(key(data.sunfruit.x, data.sunfruit.y))) {
+    const cx = ox + (data.sunfruit.x + 0.5) * tile;
+    const cy = oy + (data.sunfruit.y + 0.5) * tile + Math.sin(t / 320) * tile * 0.05;
+    const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, tile * 0.95);
+    glow.addColorStop(0, 'rgba(255,210,62,.9)');
+    glow.addColorStop(1, 'rgba(255,160,40,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy, tile * 0.95, 0, Math.PI * 2); ctx.fill();
+    const orb = ctx.createRadialGradient(cx - tile * 0.1, cy - tile * 0.12, 1, cx, cy, tile * 0.3);
+    orb.addColorStop(0, '#fff6c9');
+    orb.addColorStop(0.55, '#ffd23e');
+    orb.addColorStop(1, '#ff8c1a');
+    ctx.fillStyle = orb;
+    ctx.beginPath(); ctx.arc(cx, cy, tile * 0.27, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#5e9c3f';
+    ctx.lineWidth = Math.max(2, tile * 0.06);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - tile * 0.26);
+    ctx.quadraticCurveTo(cx + tile * 0.16, cy - tile * 0.44, cx + tile * 0.3, cy - tile * 0.38);
+    ctx.stroke();
+    drawLabel(ctx, cx, cy - tile * 0.55, tile, 'SUNFRUIT', '#ffe9a8');
+  }
   // The exit portal's light leaks through the fog: always worth finding.
   const exitSeen = state.explored.has(key(data.exit[0], data.exit[1]));
   drawExit(ctx, ox + (data.exit[0] + 0.5) * tile, oy + (data.exit[1] + 0.5) * tile,
@@ -505,6 +569,27 @@ export function drawBoard(ctx, canvas, state, t) {
     ctx.fillText(f.text, fx, fy);
   }
   ctx.restore();
+  // Ambient fireflies drifting over the explored dark, then a soft vignette:
+  // light and depth are what separate a scene from a diagram.
+  ctx.save();
+  for (let i = 0; i < 26; i++) {
+    const fx = ox + (((i * 137.5 + t * 0.008 * (1 + (i % 5))) % (data.cols * tile)) + data.cols * tile) % (data.cols * tile);
+    const fy = oy + ((i * 89.3) % (data.rows * tile)) + Math.sin(t / 700 + i * 1.7) * 7;
+    const twinkle = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t / 420 + i * 2.3));
+    ctx.globalAlpha = twinkle;
+    ctx.fillStyle = '#ffe9a8';
+    ctx.beginPath();
+    ctx.arc(fx, fy, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  const vignette = ctx.createRadialGradient(
+    canvas.width / 2, canvas.height / 2, canvas.height * 0.34,
+    canvas.width / 2, canvas.height / 2, canvas.height * 0.82);
+  vignette.addColorStop(0, 'rgba(0,0,0,0)');
+  vignette.addColorStop(1, 'rgba(5,3,14,.42)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   // Level banner in the corner of the board.
   ctx.save();
   ctx.font = '900 19px system-ui, sans-serif';

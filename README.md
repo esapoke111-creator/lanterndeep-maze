@@ -34,6 +34,8 @@ every file the game loads lives under `game/`.
 - **Lantern oil flasks** that widen your light when the deep levels dim.
 - **Twin teleport portals** and a **map scroll** that charts the whole
   labyrinth — tools that rewrite your route.
+- A **sunfruit** in every level: eat it and the hunt flips — the Warden
+  flees your light for 8 seconds, and banishing it pays +300.
 - **Dash** (Space) to lunge three tiles, a **time-trial par bar**, and an
   **expedition progress** panel: level select, star ratings and best times
   kept between runs.

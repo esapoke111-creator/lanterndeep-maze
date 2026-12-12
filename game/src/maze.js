@@ -225,9 +225,14 @@ export function buildLevel(level, seed) {
   const scrollSpot = shuffle(
     deadEnds(grid, cols, rows).filter(([x, y]) => !reserved.has(key(x, y))), rng)[0];
   const scroll = scrollSpot ? { x: scrollSpot[0], y: scrollSpot[1], taken: false } : null;
+  // One sunfruit per level: eating it flips the hunt — the Warden flees.
+  const fruitSpot = shuffle(
+    floorTiles(grid, cols, rows).filter(([x, y]) =>
+      !reserved.has(key(x, y)) && (dist.get(key(x, y)) ?? 0) > 8), rng)[0];
+  const sunfruit = fruitSpot ? { x: fruitSpot[0], y: fruitSpot[1], taken: false } : null;
   return {
     level, cols, rows, grid, start, exit, doors, keys, gems, traps, flasks,
-    portals, scroll,
+    portals, scroll, sunfruit,
     wardenSpawn: warden,
     solutionLength: solution.length,
     lanternRadius: Math.max(3.4, 5.6 - level * 0.32),
