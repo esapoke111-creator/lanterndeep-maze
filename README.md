@@ -29,6 +29,9 @@ every file the game loads lives under `game/`.
 - **Keys and locked doors** standing on the solution route; from level 4,
   two doors guard the way out.
 - **Spike traps** that steal 5 seconds and 75 points — a wrong turn costs.
+- **The Warden**, a rose-red spectre that hunts you through the corridors
+  (one step for every two of yours); caught, you lose 10 seconds.
+- **Lantern oil flasks** that widen your light when the deep levels dim.
 - **Gems in dead ends** (+150) for players who explore instead of rushing.
 - **Tools that change the route**: the compass reveals a golden path, the
   hammer breaks cracked walls into shortcuts.

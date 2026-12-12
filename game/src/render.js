@@ -4,11 +4,11 @@
 import { TILE, key } from './maze.js';
 
 export const THEMES = [
-  { name: 'Ember Halls', wall: '#4a3566', wallTop: '#64498c', floor: '#241a38', floorAlt: '#2b2044', accent: '#ffc44d' },
-  { name: 'Mossdeep', wall: '#2e5240', wallTop: '#40755c', floor: '#152a20', floorAlt: '#1a3327', accent: '#a7f3a1' },
-  { name: 'Frostvault', wall: '#33506e', wallTop: '#4a729e', floor: '#16263a', floorAlt: '#1c3049', accent: '#9be7ff' },
-  { name: 'Violet Warren', wall: '#55306e', wallTop: '#74459a', floor: '#2a183d', floorAlt: '#331f4b', accent: '#f0a6ff' },
-  { name: 'Ashen Deep', wall: '#5c4038', wallTop: '#7d584c', floor: '#2e201c', floorAlt: '#382722', accent: '#ffb03a' },
+  { name: 'Ember Halls', wall: '#7a58b8', wallTop: '#a889e0', floor: '#241845', floorAlt: '#2c1f52', accent: '#ffc44d' },
+  { name: 'Mossdeep', wall: '#4c9169', wallTop: '#71bd8f', floor: '#14301f', floorAlt: '#1a3d28', accent: '#a7f3a1' },
+  { name: 'Frostvault', wall: '#5783b3', wallTop: '#84b2dd', floor: '#162c47', floorAlt: '#1d3859', accent: '#9be7ff' },
+  { name: 'Violet Warren', wall: '#8f52b3', wallTop: '#b87fdd', floor: '#2c1847', floorAlt: '#371f59', accent: '#f0a6ff' },
+  { name: 'Ashen Deep', wall: '#9c6a52', wallTop: '#c48f70', floor: '#33231c', floorAlt: '#402c23', accent: '#ffb03a' },
 ];
 
 export function themeFor(level) {
@@ -153,11 +153,67 @@ function drawExit(ctx, cx, cy, tile, t, dim) {
   ctx.beginPath();
   ctx.ellipse(cx, cy, tile * 0.19, tile * 0.3, 0, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = '#eafffa';
-  ctx.font = `800 ${Math.max(10, tile * 0.34)}px system-ui, sans-serif`;
+  ctx.font = `900 ${Math.max(13, tile * 0.46)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
-  ctx.fillText('EXIT', cx, cy - tile * 0.52);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(4,40,34,.9)';
+  ctx.strokeText('EXIT', cx, cy - tile * 0.56);
+  ctx.fillStyle = '#baffef';
+  ctx.fillText('EXIT', cx, cy - tile * 0.56);
   ctx.restore();
+}
+
+// Bold outlined label so goals read at a glance, even shrunk small.
+function drawLabel(ctx, cx, cy, tile, text, color) {
+  ctx.save();
+  ctx.font = `900 ${Math.max(11, tile * 0.4)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(8,4,20,.92)';
+  ctx.strokeText(text, cx, cy);
+  ctx.fillStyle = color;
+  ctx.fillText(text, cx, cy);
+  ctx.restore();
+}
+
+// The Warden: a rose-red spectre that hunts the lantern-bearer.
+function drawWarden(ctx, cx, cy, tile, t) {
+  const hover = Math.sin(t / 240) * tile * 0.07;
+  ctx.save();
+  ctx.translate(cx, cy + hover);
+  const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, tile * 0.95);
+  glow.addColorStop(0, 'rgba(255,77,109,.75)');
+  glow.addColorStop(1, 'rgba(255,77,109,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(0, 0, tile * 0.95, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ff4d6d';
+  ctx.beginPath();
+  ctx.arc(0, -tile * 0.08, tile * 0.36, Math.PI, 0);
+  ctx.lineTo(tile * 0.36, tile * 0.42);
+  for (let i = 0; i < 4; i++) {
+    const x = tile * (0.36 - (i + 0.5) * 0.18);
+    ctx.lineTo(x, tile * 0.26);
+    ctx.lineTo(x - tile * 0.09, tile * 0.42);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(-tile * 0.14, -tile * 0.14, tile * 0.09, 0, Math.PI * 2);
+  ctx.arc(tile * 0.14, -tile * 0.14, tile * 0.09, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#3d0a18';
+  ctx.beginPath();
+  ctx.arc(-tile * 0.14, -tile * 0.12, tile * 0.045, 0, Math.PI * 2);
+  ctx.arc(tile * 0.14, -tile * 0.12, tile * 0.045, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#3d0a18';
+  ctx.lineWidth = Math.max(1.6, tile * 0.05);
+  ctx.beginPath();
+  ctx.arc(0, tile * 0.16, tile * 0.11, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.stroke();
+  ctx.restore();
+  drawLabel(ctx, cx, cy - tile * 0.62, tile, 'WARDEN!', '#ffb3c2');
 }
 
 function drawPlayer(ctx, cx, cy, tile, facing, t, moving) {
@@ -236,8 +292,14 @@ export function drawBoard(ctx, canvas, state, t) {
       const explored = state.explored.has(key(x, y));
       const lit = dist <= radius;
       if (!explored && !lit) {
-        ctx.fillStyle = '#0d0a18';
+        // Fog of war: deep indigo with a faint dot grid, never dead black,
+        // so the unexplored labyrinth still reads as a place, not a void.
+        ctx.fillStyle = '#1a1433';
         ctx.fillRect(sx, sy, tile, tile);
+        ctx.fillStyle = 'rgba(150,130,220,.16)';
+        ctx.beginPath();
+        ctx.arc(sx + tile / 2, sy + tile / 2, Math.max(1.2, tile * 0.05), 0, Math.PI * 2);
+        ctx.fill();
         continue;
       }
       const cell = data.grid[y][x];
@@ -272,7 +334,7 @@ export function drawBoard(ctx, canvas, state, t) {
       }
       // Darkness: explored tiles stay dim, the lantern pool stays bright.
       if (!lit) {
-        ctx.fillStyle = 'rgba(6,4,14,.36)';
+        ctx.fillStyle = 'rgba(10,6,26,.16)';
         ctx.fillRect(sx, sy, tile, tile);
       } else if (dist > radius * 0.62) {
         const a = ((dist - radius * 0.62) / (radius * 0.38)) * 0.45;
@@ -286,6 +348,21 @@ export function drawBoard(ctx, canvas, state, t) {
     if (gem.taken || !state.explored.has(key(gem.x, gem.y))) continue;
     drawGem(ctx, ox + (gem.x + 0.5) * tile, oy + (gem.y + 0.5) * tile, tile, t);
   }
+  for (const flask of data.flasks || []) {
+    if (flask.taken || !state.explored.has(key(flask.x, flask.y))) continue;
+    const cx = ox + (flask.x + 0.5) * tile, cy = oy + (flask.y + 0.5) * tile;
+    ctx.save();
+    ctx.fillStyle = '#ff9f1c';
+    ctx.strokeStyle = '#ffe9a8';
+    ctx.lineWidth = 2;
+    roundRect(ctx, cx - tile * 0.16, cy - tile * 0.3, tile * 0.32, tile * 0.62, tile * 0.1);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff3c4';
+    ctx.fillRect(cx - tile * 0.07, cy - tile * 0.42, tile * 0.14, tile * 0.14);
+    ctx.restore();
+    drawLabel(ctx, cx, cy - tile * 0.52, tile, 'OIL', '#ffd9a0');
+  }
   for (const k of data.keys) {
     if (k.taken || !state.explored.has(key(k.x, k.y))) continue;
     const cx = ox + (k.x + 0.5) * tile, cy = oy + (k.y + 0.5) * tile;
@@ -294,7 +371,18 @@ export function drawBoard(ctx, canvas, state, t) {
     glow.addColorStop(1, 'rgba(255,196,77,0)');
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(cx, cy, tile * 0.8, 0, Math.PI * 2); ctx.fill();
-    drawKeyIcon(ctx, cx, cy, tile * 0.95, '#ffd23e');
+    drawKeyIcon(ctx, cx, cy, tile * 1.05, '#ffd23e');
+    drawLabel(ctx, cx, cy - tile * 0.58, tile, 'KEY', '#ffe9a8');
+  }
+  for (const door of data.doors) {
+    if (door.open || !state.explored.has(key(door.x, door.y))) continue;
+    drawLabel(ctx, ox + (door.x + 0.5) * tile, oy + (door.y + 0.08) * tile,
+      tile, 'LOCKED', '#ffc9a3');
+  }
+  for (const trap of data.traps) {
+    if (trap.sprung || !state.explored.has(key(trap.x, trap.y))) continue;
+    drawLabel(ctx, ox + (trap.x + 0.5) * tile, oy + (trap.y + 0.06) * tile,
+      tile, 'TRAP', '#ff9aa2');
   }
   // The exit portal's light leaks through the fog: always worth finding.
   const exitSeen = state.explored.has(key(data.exit[0], data.exit[1]));
@@ -306,10 +394,14 @@ export function drawBoard(ctx, canvas, state, t) {
     ctx.save();
     ctx.globalAlpha = 0.9 * fade;
     state.trail.forEach(([x, y], i) => {
-      const r = tile * (0.1 + 0.05 * Math.sin(t / 160 - i * 0.7));
-      ctx.fillStyle = '#ffd23e';
+      const r = tile * (0.17 + 0.05 * Math.sin(t / 160 - i * 0.7));
+      ctx.fillStyle = '#fff3c4';
       ctx.beginPath();
-      ctx.arc(ox + (x + 0.5) * tile, oy + (y + 0.5) * tile, Math.max(2.2, r), 0, Math.PI * 2);
+      ctx.arc(ox + (x + 0.5) * tile, oy + (y + 0.5) * tile, Math.max(3.4, r * 1.35), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffb703';
+      ctx.beginPath();
+      ctx.arc(ox + (x + 0.5) * tile, oy + (y + 0.5) * tile, Math.max(2.6, r), 0, Math.PI * 2);
       ctx.fill();
     });
     ctx.restore();
@@ -338,8 +430,12 @@ export function drawBoard(ctx, canvas, state, t) {
     ctx.fill();
     ctx.restore();
   }
+  if (state.warden && state.explored.has(key(Math.round(state.warden.x), Math.round(state.warden.y)))) {
+    drawWarden(ctx, ox + (state.warden.x + 0.5) * tile, oy + (state.warden.y + 0.5) * tile, tile, t);
+  }
   drawPlayer(ctx, ox + (px + 0.5) * tile, oy + (py + 0.5) * tile, tile,
     state.facing, t, state.moving);
+  drawLabel(ctx, ox + (px + 0.5) * tile, oy + (py - 0.08) * tile, tile, 'YOU', '#ffffff');
   // Floating score text.
   ctx.save();
   ctx.textAlign = 'center';
@@ -357,10 +453,14 @@ export function drawBoard(ctx, canvas, state, t) {
   ctx.restore();
   // Level banner in the corner of the board.
   ctx.save();
-  ctx.font = '700 15px system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(244,233,212,.92)';
+  ctx.font = '900 19px system-ui, sans-serif';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(8,4,20,.9)';
+  const bannerY = oy + data.rows * tile - 10;
+  ctx.strokeText(`Level ${data.level} · ${theme.name} · ${data.cols}×${data.rows}`, ox + 8, bannerY);
+  ctx.fillStyle = '#ffe9b0';
   ctx.textAlign = 'left';
-  ctx.fillText(`Level ${data.level} · ${theme.name} · ${data.cols}×${data.rows}`, ox + 6, oy + 20);
+  ctx.fillText(`Level ${data.level} · ${theme.name} · ${data.cols}×${data.rows}`, ox + 8, bannerY);
   ctx.restore();
   ctx.restore();
 }
@@ -382,9 +482,9 @@ export function drawMinimap(ctx, canvas, state, t) {
       if (!state.explored.has(key(x, y))) continue;
       const sx = ox + x * tile, sy = oy + y * tile;
       const cell = data.grid[y][x];
-      if (cell === TILE.WALL) ctx.fillStyle = '#4c3f6e';
-      else if (cell === TILE.CRACKED) ctx.fillStyle = '#8a6a3b';
-      else ctx.fillStyle = '#241b3d';
+      if (cell === TILE.WALL) ctx.fillStyle = '#7a63b8';
+      else if (cell === TILE.CRACKED) ctx.fillStyle = '#c98f4e';
+      else ctx.fillStyle = '#2e2456';
       ctx.fillRect(sx, sy, tile, tile);
       const trap = trapAt.get(key(x, y));
       if (trap && cell === TILE.FLOOR) {
@@ -428,8 +528,16 @@ export function drawMinimap(ctx, canvas, state, t) {
   // Explored percentage.
   const total = data.cols * data.rows;
   const pct = Math.round((state.explored.size / total) * 100);
-  ctx.font = '700 14px system-ui, sans-serif';
-  ctx.fillStyle = '#b8a888';
+  // Warden dot on the map once its tile has been explored.
+  if (state.warden && state.explored.has(key(Math.round(state.warden.x), Math.round(state.warden.y)))) {
+    ctx.fillStyle = '#ff4d6d';
+    ctx.beginPath();
+    ctx.arc(ox + (state.warden.x + 0.5) * tile, oy + (state.warden.y + 0.5) * tile,
+      tile * 0.48, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.font = '800 16px system-ui, sans-serif';
+  ctx.fillStyle = '#e6d9ba';
   ctx.textAlign = 'left';
   ctx.fillText(`Explored ${pct}%`, 8, canvas.height - 9);
   // Player dot with a white rim.

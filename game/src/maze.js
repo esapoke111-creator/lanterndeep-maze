@@ -197,9 +197,24 @@ export function buildLevel(level, seed) {
     }
   }
   for (const [x, y] of shuffle(crackPool, rng).slice(0, 5 + level)) grid[y][x] = TILE.CRACKED;
+  // Lantern oil flasks: a detour that buys back light on the dark levels.
+  const flaskSpots = shuffle(
+    floorTiles(grid, cols, rows).filter(([x, y]) =>
+      !reserved.has(key(x, y)) && (dist.get(key(x, y)) ?? 0) > 8), rng);
+  const flasks = flaskSpots.slice(0, 2).map(([x, y]) => ({ x, y, taken: false }));
+  // The Warden spawns far from the start and hunts through the corridors.
+  let warden = exit, wardenDist = -1;
+  for (const [x, y] of floorTiles(grid, cols, rows)) {
+    const d = dist.get(key(x, y)) ?? 0;
+    if (d > wardenDist && !(x === exit[0] && y === exit[1])) {
+      wardenDist = d;
+      warden = [x, y];
+    }
+  }
   return {
-    level, cols, rows, grid, start, exit, doors, keys, gems, traps,
+    level, cols, rows, grid, start, exit, doors, keys, gems, traps, flasks,
+    wardenSpawn: warden,
     solutionLength: solution.length,
-    lanternRadius: Math.max(3.1, 5.2 - level * 0.32),
+    lanternRadius: Math.max(3.4, 5.6 - level * 0.32),
   };
 }

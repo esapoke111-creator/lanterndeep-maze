@@ -2,7 +2,7 @@
 // Find the brass key, open the locked door, reach the exit portal.
 // Every run is timed and counted: steps, gems, traps and time all score.
 
-import { buildLevel, findPath, key, TILE } from './maze.js';
+import { buildLevel, findPath, bfsDistances, key, TILE } from './maze.js';
 import { drawBoard, drawMinimap, boardGeometry, themeFor } from './render.js';
 import { LanternAudio } from './audio.js';
 
@@ -43,6 +43,8 @@ const state = {
   finished: false,
   queue: [],
   anim: null,
+  warden: null,
+  wardenStep: 0,
   best: Number(localStorage.getItem('lanterndeep-best') || 0),
 };
 
@@ -158,6 +160,8 @@ function startLevel(level, keepScore) {
   state.queue = [];
   state.anim = null;
   state.moving = false;
+  state.warden = { x: state.data.wardenSpawn[0], y: state.data.wardenSpawn[1] };
+  state.wardenStep = 0;
   revealAround(state.player.x, state.player.y);
   el('overlay').classList.add('hidden');
   updateHud(performance.now());
@@ -218,9 +222,35 @@ function stepTo(nx, ny, instant) {
   }
   revealAround(nx, ny);
   collectAt(nx, ny);
+  if (!instant) moveWarden();
   if (nx === data.exit[0] && ny === data.exit[1]) finishLevel();
   updateHud(performance.now());
   return true;
+}
+
+// The Warden hunts: one corridor step toward you for every two of yours.
+// Caught, you lose 10 seconds and it melts back to its spawn.
+function moveWarden() {
+  if (!state.warden || state.finished) return;
+  state.wardenStep++;
+  if (state.wardenStep % 2 !== 0) return;
+  const data = state.data;
+  const px = Math.round(state.player.x), py = Math.round(state.player.y);
+  const path = findPath(data.grid, data.cols, data.rows,
+    Math.round(state.warden.x), Math.round(state.warden.y), px, py, null);
+  if (path && path.length) {
+    state.warden = { x: path[0][0], y: path[0][1] };
+  }
+  if (Math.round(state.warden.x) === px && Math.round(state.warden.y) === py) {
+    state.penaltySec += 10;
+    state.score = Math.max(0, state.score - 150);
+    state.shake = 1;
+    audio.trap();
+    burst(px, py, '#ff4d6d', 30, 2.6);
+    floater(px, py, 'WARDEN! +10s', '#ff8fa8');
+    toast('The Warden caught you! +10 seconds, −150 points.');
+    state.warden = { x: data.wardenSpawn[0], y: data.wardenSpawn[1] };
+  }
 }
 
 function collectAt(x, y) {
@@ -244,6 +274,18 @@ function collectAt(x, y) {
       audio.gem();
       burst(x, y, '#7dd3fc', 16, 1.6);
       floater(x, y, '+150', '#7dd3fc');
+    }
+  }
+  for (const flask of data.flasks || []) {
+    if (!flask.taken && flask.x === x && flask.y === y) {
+      flask.taken = true;
+      data.lanternRadius = Math.min(6.4, data.lanternRadius + 0.9);
+      state.score += 80;
+      audio.gem();
+      burst(x, y, '#ff9f1c', 22, 2);
+      floater(x, y, 'OIL +80 · LIGHT UP', '#ffd9a0');
+      toast('Lantern oil! Your light burns wider.');
+      revealAround(x, y);
     }
   }
   for (const trap of data.traps) {
@@ -524,14 +566,44 @@ function exploreDetours(count) {
   }
 }
 
+// Park the Warden a few corridors away, in explored territory, so the
+// screenshot shows the hunt without it standing on the player.
+function placeWardenNear() {
+  const data = state.data;
+  const px = Math.round(state.player.x), py = Math.round(state.player.y);
+  const dist = bfsDistances(data.grid, data.cols, data.rows, px, py, null);
+  let best = null, bestScore = -1;
+  for (const [k, d] of dist) {
+    if (d < 4 || d > 8) continue;
+    const [x, y] = k.split(',').map(Number);
+    if (!state.explored.has(k)) continue;
+    if (x === data.exit[0] && y === data.exit[1]) continue;
+    const score = 10 - Math.abs(d - 6) - (y < 3 ? 6 : 0);
+    if (score > bestScore) { bestScore = score; best = [x, y]; }
+  }
+  if (best) {
+    state.warden = { x: best[0], y: best[1] };
+    state.explored.add(key(best[0], best[1]));
+  }
+}
+
 function setupShot(kind) {
   if (kind === 'start') {
+    // Early run: fog still thick, KEY and LOCKED labels in view.
     startLevel(1, false);
-    exploreDetours(1);
     const k = state.data.keys[0];
-    walkPathTo(k.x, k.y, blockedDoors());
-    state.elapsedBefore = 18.4;
-    toast('Brass key found! Now find the locked door.');
+    const toKey = findPath(state.data.grid, state.data.cols, state.data.rows,
+      1, 1, k.x, k.y, blockedDoors());
+    if (toKey) {
+      for (const [x, y] of toKey.slice(0, Math.max(1, toKey.length - 3))) {
+        stepTo(x, y, true);
+      }
+    }
+    exploreDetours(1);
+    placeWardenNear();
+    state.elapsedBefore = 14.2;
+    compassPing();
+    toast('Compass trail to the brass KEY!');
   } else if (kind === 'win') {
     startLevel(2, false);
     exploreDetours(2);
@@ -549,30 +621,31 @@ function setupShot(kind) {
     const door = state.data.doors[0];
     walkPathTo(door.x, door.y, null);
     exploreDetours(1);
+    placeWardenNear();
     state.elapsedBefore = 96.2;
     state.score = Math.max(state.score, 2310);
     compassPing();
   } else {
-    // cover: mid-run on level 3, key used, door open, map well filled.
-    startLevel(3, false);
-    exploreDetours(1);
+    // Cover: level 2 mid-run — key in hand, locked door ahead, Warden
+    // hunting, compass trail burning toward the EXIT, map mostly filled.
+    startLevel(2, false);
+    exploreDetours(2);
     const k = state.data.keys[0];
     walkPathTo(k.x, k.y, blockedDoors());
-    const door = state.data.doors[0];
-    walkPathTo(door.x, door.y, null);
     exploreDetours(1);
-    const exit = state.data.exit;
-    const halfway = findPath(state.data.grid, state.data.cols, state.data.rows,
-      Math.round(state.player.x), Math.round(state.player.y), exit[0], exit[1], null);
-    if (halfway) {
-      for (const [x, y] of halfway.slice(0, Math.floor(halfway.length * 0.45))) {
+    const door = state.data.doors[0];
+    const toDoor = findPath(state.data.grid, state.data.cols, state.data.rows,
+      Math.round(state.player.x), Math.round(state.player.y), door.x, door.y, null);
+    if (toDoor) {
+      for (const [x, y] of toDoor.slice(0, Math.max(0, toDoor.length - 2))) {
         stepTo(x, y, true);
       }
     }
-    state.elapsedBefore = 58.7;
-    state.score = Math.max(state.score, 1425);
+    placeWardenNear();
+    state.elapsedBefore = 47.3;
+    state.score = Math.max(state.score, 1180);
     compassPing();
-    toast('Door open — compass trail to the EXIT portal!');
+    toast('Key in hand — LOCKED door ahead, Warden behind!');
   }
   // Settle the demo run: clear transient bursts and score popups so the
   // screenshot shows the board itself, mid-run.
