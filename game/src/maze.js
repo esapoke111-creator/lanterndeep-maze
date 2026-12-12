@@ -211,8 +211,23 @@ export function buildLevel(level, seed) {
       warden = [x, y];
     }
   }
+  // Twin portals: step in one, out the other — a route that rewrites the map.
+  const portalPool = shuffle(
+    floorTiles(grid, cols, rows).filter(([x, y]) =>
+      !reserved.has(key(x, y)) && (dist.get(key(x, y)) ?? 0) > 6), rng);
+  const portals = [];
+  if (portalPool.length > 4) {
+    const a = portalPool[0];
+    const far = portalPool.find(([x, y]) => Math.hypot(x - a[0], y - a[1]) > cols * 0.55);
+    if (far) portals.push({ x: a[0], y: a[1] }, { x: far[0], y: far[1] });
+  }
+  // One map scroll per level: reveals the whole fog map at once.
+  const scrollSpot = shuffle(
+    deadEnds(grid, cols, rows).filter(([x, y]) => !reserved.has(key(x, y))), rng)[0];
+  const scroll = scrollSpot ? { x: scrollSpot[0], y: scrollSpot[1], taken: false } : null;
   return {
     level, cols, rows, grid, start, exit, doors, keys, gems, traps, flasks,
+    portals, scroll,
     wardenSpawn: warden,
     solutionLength: solution.length,
     lanternRadius: Math.max(3.4, 5.6 - level * 0.32),

@@ -17,6 +17,7 @@
       <div class="stat"><label>Score</label><strong id="hud-score">0</strong></div>
       <div class="stat"><label>Best</label><strong id="hud-best">—</strong></div>
     </header>
+    <div id="par-bar"><span id="par-label">⏱ Time trial par</span><div id="par-track"><div id="par-fill"></div></div><span id="par-time">—</span></div>
     <div id="board-wrap">
       <canvas id="board" width="640" height="640"></canvas>
       <div id="toast" aria-live="polite"></div>
@@ -44,7 +45,7 @@
   </section>
   <aside id="side">
     <h2>Map — fills as you explore</h2>
-    <canvas id="minimap" width="330" height="330"></canvas>
+    <canvas id="minimap" width="330" height="296"></canvas>
     <div id="legend">
       <span><i class="sw you"></i>You</span>
       <span><i class="sw exit"></i>Exit portal</span>
@@ -54,6 +55,11 @@
       <span><i class="sw gem"></i>Gem</span>
       <span><i class="sw warden"></i>Warden — run!</span>
     </div>
+    <div id="progress">
+      <h3>Expedition progress</h3>
+      <div id="level-select"></div>
+      <p id="best-times">Best times: —</p>
+    </div>
     <div id="objective">
       <h3>Objective</h3>
       <p id="objective-text">Find the brass key, open the locked door, and reach the glowing exit portal. Dead ends hide gems — but spike traps steal 5 seconds.</p>
@@ -62,7 +68,8 @@
       <h3>How to play</h3>
       <ul>
         <li><b>WASD / arrows / mouse click</b> — move</li>
-        <li><b>C</b> compass trail · <b>H</b> hammer cracked walls</li>
+        <li><b>C</b> compass · <b>H</b> hammer · <b>Space</b> dash</li>
+        <li>Twin <b>portals</b> teleport · <b>scroll</b> reveals the map</li>
         <li><b>R</b> restart · <b>M</b> mute</li>
       </ul>
       <p>Bigger, darker, meaner every level: spike traps steal 5s, the Warden steals 10s, wrong turns cost time and steps.</p>

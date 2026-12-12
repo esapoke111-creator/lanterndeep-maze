@@ -109,6 +109,49 @@ function elapsedSec(now) {
   return state.elapsedBefore + (now - state.startedAt) / 1000 + state.penaltySec;
 }
 
+// Expedition progress: stars and best times per level, kept locally.
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem('lanterndeep-progress') || '{}'); }
+  catch { return {}; }
+}
+
+function saveProgress(level, stars, time) {
+  const progress = loadProgress();
+  const prev = progress[level] || { stars: 0, best: null };
+  progress[level] = {
+    stars: Math.max(prev.stars, stars),
+    best: prev.best === null ? time : Math.min(prev.best, time),
+  };
+  localStorage.setItem('lanterndeep-progress', JSON.stringify(progress));
+  renderProgress();
+}
+
+function renderProgress() {
+  const progress = loadProgress();
+  const wrap = el('level-select');
+  wrap.innerHTML = '';
+  for (let level = 1; level <= 6; level++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const stars = (progress[level] || {}).stars || 0;
+    btn.innerHTML = `L${level}<span class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`;
+    if (level === state.level) btn.className = 'current';
+    btn.title = `Play level ${level}`;
+    btn.addEventListener('click', () => { audio.ensure(); startLevel(level, false); });
+    wrap.appendChild(btn);
+  }
+  const times = Object.entries(progress)
+    .filter(([, v]) => v.best !== null && v.best !== undefined)
+    .map(([level, v]) => `L${level} ${formatTime(v.best)}`);
+  el('best-times').textContent = times.length
+    ? `🏆 Best times: ${times.join(' · ')}`
+    : '🏆 Best times: clear a level to set one!';
+}
+
+function parSeconds() {
+  return Math.max(35, state.data.solutionLength * 1.15);
+}
+
 function updateHud(now) {
   const data = state.data;
   el('hud-level').textContent = String(state.level);
@@ -125,6 +168,11 @@ function updateHud(now) {
   el('item-hammer').classList.toggle('armed', state.hammerArmed);
   const oil = state.level >= 5 ? 'low — radius shrinks' : state.level >= 3 ? 'half' : 'full';
   el('item-oil').innerHTML = `🪔 Lantern <b>${oil}</b>`;
+  const par = parSeconds();
+  const left = Math.max(0, par - elapsedSec(now));
+  el('par-fill').style.width = `${Math.round((left / par) * 100)}%`;
+  el('par-fill').classList.toggle('low', left < par * 0.25);
+  el('par-time').textContent = left > 0 ? `${formatTime(left)} left` : 'over par';
   const nextDoor = data.doors.find((d) => !d.open);
   el('objective-text').textContent = state.finished
     ? 'You reached the portal. Descend when ready — the next labyrinth is bigger and darker.'
@@ -164,6 +212,7 @@ function startLevel(level, keepScore) {
   state.wardenStep = 0;
   revealAround(state.player.x, state.player.y);
   el('overlay').classList.add('hidden');
+  renderProgress();
   updateHud(performance.now());
 }
 
@@ -222,7 +271,10 @@ function stepTo(nx, ny, instant) {
   }
   revealAround(nx, ny);
   collectAt(nx, ny);
-  if (!instant) moveWarden();
+  if (!instant) {
+    moveWarden();
+    usePortal(nx, ny);
+  }
   if (nx === data.exit[0] && ny === data.exit[1]) finishLevel();
   updateHud(performance.now());
   return true;
@@ -251,6 +303,56 @@ function moveWarden() {
     toast('The Warden caught you! +10 seconds, −150 points.');
     state.warden = { x: data.wardenSpawn[0], y: data.wardenSpawn[1] };
   }
+}
+
+// Twin portals: step in, arrive at the twin. A short lock stops bouncing.
+function usePortal(x, y) {
+  const portals = state.data.portals || [];
+  const idx = portals.findIndex((p) => p.x === x && p.y === y);
+  if (idx < 0 || portals.length < 2) return;
+  if (state.portalLock && performance.now() - state.portalLock < 900) return;
+  const twin = portals[1 - idx];
+  state.portalLock = performance.now();
+  burst(x, y, '#d9a7ff', 26, 2.4);
+  state.player = { x: twin.x, y: twin.y };
+  state.anim = null;
+  state.queue = [];
+  revealAround(twin.x, twin.y);
+  burst(twin.x, twin.y, '#d9a7ff', 26, 2.4);
+  floater(twin.x, twin.y, 'PORTAL!', '#e9ccff');
+  toast('Whoosh — the twin portal spits you out elsewhere!');
+  audio.compass();
+  updateHud(performance.now());
+}
+
+// Dash: Space lunges up to 3 tiles in the facing direction, one step counted.
+function dash() {
+  if (state.finished || state.anim) return;
+  const [dx, dy] = state.facing;
+  let x = Math.round(state.player.x), y = Math.round(state.player.y);
+  let moved = 0;
+  while (moved < 3) {
+    const nx = x + dx, ny = y + dy;
+    if (tileAt(nx, ny) !== TILE.FLOOR) break;
+    const door = doorAt(nx, ny);
+    if (door && !door.open && state.keysHeld === 0) break;
+    x = nx; y = ny; moved++;
+  }
+  if (!moved) { audio.bump(); return; }
+  state.steps++;
+  state.anim = {
+    from: { ...state.player }, to: { x, y },
+    t0: performance.now(), dur: 90 + moved * 55,
+  };
+  state.moving = true;
+  audio.noise(0.18, 0.12, 2400);
+  burst(Math.round(state.player.x), Math.round(state.player.y), '#ffe9a8', 14, 1.6);
+  revealAround(x, y);
+  collectAt(x, y);
+  moveWarden();
+  usePortal(x, y);
+  if (x === state.data.exit[0] && y === state.data.exit[1]) finishLevel();
+  updateHud(performance.now());
 }
 
 function collectAt(x, y) {
@@ -287,6 +389,17 @@ function collectAt(x, y) {
       toast('Lantern oil! Your light burns wider.');
       revealAround(x, y);
     }
+  }
+  if (data.scroll && !data.scroll.taken && data.scroll.x === x && data.scroll.y === y) {
+    data.scroll.taken = true;
+    for (let sy = 0; sy < data.rows; sy++) {
+      for (let sx = 0; sx < data.cols; sx++) state.explored.add(key(sx, sy));
+    }
+    state.score += 120;
+    audio.key();
+    burst(x, y, '#f7e7bd', 30, 2.2);
+    floater(x, y, 'MAP REVEALED +120', '#ffe9b0');
+    toast('Map scroll! The whole labyrinth is charted.');
   }
   for (const trap of data.traps) {
     if (!trap.sprung && trap.x === x && trap.y === y) {
@@ -340,9 +453,12 @@ function finishLevel() {
   audio.win();
   burst(state.data.exit[0], state.data.exit[1], '#3fe0c5', 60, 2.8);
   burst(state.data.exit[0], state.data.exit[1], '#ffd23e', 40, 2.2);
-  el('overlay-title').textContent = `Level ${state.level} clear!`;
+  const stars = 1 + (time <= parSeconds() ? 1 : 0) +
+    (state.gems >= Math.ceil(state.data.gems.length / 2) ? 1 : 0);
+  saveProgress(state.level, stars, time);
+  el('overlay-title').textContent = `Level ${state.level} clear! ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
   el('overlay-sub').textContent =
-    `${themeFor(state.level).name} conquered. Next: a bigger, darker labyrinth.`;
+    `${themeFor(state.level).name} conquered${time <= parSeconds() ? ' under par' : ''}. Next: a bigger, darker labyrinth.`;
   el('overlay-stats').innerHTML = `
     <div><label>Time</label><strong>${formatTime(time)}</strong></div>
     <div><label>Steps</label><strong>${state.steps}</strong></div>
@@ -409,7 +525,8 @@ window.addEventListener('keydown', (event) => {
     state.queue = [];
     const [dx, dy] = KEY_DIRS[k];
     tryStep(dx, dy);
-  } else if (k === 'c') { audio.ensure(); compassPing(); }
+  } else if (k === ' ') { event.preventDefault(); audio.ensure(); dash(); }
+  else if (k === 'c') { audio.ensure(); compassPing(); }
   else if (k === 'h') { audio.ensure(); armHammer(); }
   else if (k === 'r') { startLevel(state.level, false); toast('Level restarted. Timer reset.'); }
   else if (k === 'm') toggleSound();
@@ -647,6 +764,15 @@ function setupShot(kind) {
     compassPing();
     toast('Key in hand — LOCKED door ahead, Warden behind!');
   }
+  // Demo expedition record + make sure portals/scroll have been seen.
+  localStorage.setItem('lanterndeep-progress', JSON.stringify({
+    1: { stars: 3, best: 42.1 },
+    2: { stars: 2, best: 58.4 },
+    3: { stars: 1, best: 91.7 },
+  }));
+  for (const portal of state.data.portals || []) revealAround(portal.x, portal.y);
+  if (state.data.scroll) revealAround(state.data.scroll.x, state.data.scroll.y);
+  renderProgress();
   // Settle the demo run: clear transient bursts and score popups so the
   // screenshot shows the board itself, mid-run.
   state.particles = [];

@@ -42,9 +42,19 @@ body {
 .stat label { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 1.6px; color: var(--muted); }
 .stat strong { font-size: 22px; font-variant-numeric: tabular-nums; }
 .stat.big strong { font-size: 34px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+#par-bar { display: flex; align-items: center; gap: 10px; padding: 0 4px 9px; font-weight: 800; font-size: 14px; color: #ffe9b0; }
+#par-track { flex: 1; height: 12px; background: #171126; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+#par-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #3fe0c5, #ffc44d); border-radius: 999px; transition: width .2s linear; }
+#par-fill.low { background: linear-gradient(90deg, #ff4d6d, #ff9f1c); }
 #board-wrap { position: relative; }
+#progress { margin-top: 13px; border-top: 1px solid var(--line); padding-top: 11px; }
+#level-select { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 8px; }
+#level-select button { min-width: 47px; padding: 7px 6px; font-size: 14px; line-height: 1.25; }
+#level-select button.current { border-color: var(--gold); background: #4a3566; color: #ffe9b0; }
+#level-select .stars { display: block; font-size: 11px; color: var(--gold); letter-spacing: 1px; }
+#best-times { font-size: 13.5px; }
 #board {
-  display: block; width: min(100%, 600px); height: auto; margin: 0 auto;
+  display: block; width: min(100%, 566px); height: auto; margin: 0 auto;
   border-radius: 12px; border: 1px solid #0a0714;
   background: #0a0714; cursor: pointer;
 }

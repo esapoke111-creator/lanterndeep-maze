@@ -309,6 +309,22 @@ export function drawBoard(ctx, canvas, state, t) {
         ctx.fillStyle = theme.wallTop;
         roundRect(ctx, sx + 1.5, sy + 1.5, tile - 3, tile * 0.62, Math.min(5, tile * 0.16));
         ctx.fill();
+        // Wall torches on a deterministic sprinkle of walls.
+        if ((x * 31 + y * 17) % 23 === 0 && tile >= 17) {
+          const fx = sx + tile / 2, fy = sy + tile * 0.34;
+          const flicker = 0.85 + 0.15 * Math.sin(t / 130 + x * 3 + y);
+          const glow = ctx.createRadialGradient(fx, fy, 1, fx, fy, tile * 0.85);
+          glow.addColorStop(0, `rgba(255,180,70,${0.55 * flicker})`);
+          glow.addColorStop(1, 'rgba(255,140,40,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(fx, fy, tile * 0.85, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffd23e';
+          ctx.beginPath();
+          ctx.ellipse(fx, fy, tile * 0.09, tile * 0.16 * flicker, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#5c3a16';
+          ctx.fillRect(fx - tile * 0.035, fy + tile * 0.1, tile * 0.07, tile * 0.24);
+        }
         if (cell === TILE.CRACKED) {
           ctx.strokeStyle = 'rgba(255,233,176,.85)';
           ctx.lineWidth = Math.max(1.4, tile * 0.055);
@@ -383,6 +399,44 @@ export function drawBoard(ctx, canvas, state, t) {
     if (trap.sprung || !state.explored.has(key(trap.x, trap.y))) continue;
     drawLabel(ctx, ox + (trap.x + 0.5) * tile, oy + (trap.y + 0.06) * tile,
       tile, 'TRAP', '#ff9aa2');
+  }
+  // Twin teleport portals, violet twins of the teal exit.
+  for (const portal of data.portals || []) {
+    if (!state.explored.has(key(portal.x, portal.y))) continue;
+    const cx = ox + (portal.x + 0.5) * tile, cy = oy + (portal.y + 0.5) * tile;
+    ctx.save();
+    const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, tile * 0.95);
+    glow.addColorStop(0, 'rgba(196,124,255,.85)');
+    glow.addColorStop(1, 'rgba(196,124,255,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy, tile * 0.95, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#d9a7ff';
+    ctx.lineWidth = Math.max(2.5, tile * 0.1);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, tile * 0.28, tile * 0.4, Math.sin(t / 500) * 0.18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    drawLabel(ctx, cx, cy - tile * 0.56, tile, 'PORTAL', '#e9ccff');
+  }
+  // Map scroll pickup.
+  if (data.scroll && !data.scroll.taken && state.explored.has(key(data.scroll.x, data.scroll.y))) {
+    const cx = ox + (data.scroll.x + 0.5) * tile, cy = oy + (data.scroll.y + 0.5) * tile;
+    ctx.save();
+    ctx.fillStyle = '#f7e7bd';
+    ctx.strokeStyle = '#b98a3e';
+    ctx.lineWidth = 2;
+    roundRect(ctx, cx - tile * 0.34, cy - tile * 0.22, tile * 0.68, tile * 0.44, tile * 0.12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#8a5a16';
+    ctx.beginPath();
+    ctx.moveTo(cx - tile * 0.2, cy - tile * 0.07);
+    ctx.lineTo(cx + tile * 0.2, cy - tile * 0.07);
+    ctx.moveTo(cx - tile * 0.2, cy + tile * 0.08);
+    ctx.lineTo(cx + tile * 0.12, cy + tile * 0.08);
+    ctx.stroke();
+    ctx.restore();
+    drawLabel(ctx, cx, cy - tile * 0.42, tile, 'SCROLL', '#ffe9b0');
   }
   // The exit portal's light leaks through the fog: always worth finding.
   const exitSeen = state.explored.has(key(data.exit[0], data.exit[1]));

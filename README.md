@@ -32,6 +32,11 @@ every file the game loads lives under `game/`.
 - **The Warden**, a rose-red spectre that hunts you through the corridors
   (one step for every two of yours); caught, you lose 10 seconds.
 - **Lantern oil flasks** that widen your light when the deep levels dim.
+- **Twin teleport portals** and a **map scroll** that charts the whole
+  labyrinth — tools that rewrite your route.
+- **Dash** (Space) to lunge three tiles, a **time-trial par bar**, and an
+  **expedition progress** panel: level select, star ratings and best times
+  kept between runs.
 - **Gems in dead ends** (+150) for players who explore instead of rushing.
 - **Tools that change the route**: the compass reveals a golden path, the
   hammer breaks cracked walls into shortcuts.
