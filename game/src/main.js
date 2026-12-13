@@ -148,6 +148,22 @@ function renderProgress() {
     : '🏆 Best times: clear a level to set one!';
 }
 
+// Combo chain: scoring plays inside 4s windows multiply up to x8.
+function comboMult() {
+  if (!state.comboUntil || performance.now() > state.comboUntil) state.combo = 0;
+  return Math.min(8, 1 + (state.combo || 0));
+}
+
+function addScore(base, x, y, label, color) {
+  const mult = comboMult();
+  const gained = base * mult;
+  state.score += gained;
+  state.combo = (state.combo || 0) + 1;
+  state.comboUntil = performance.now() + 4000;
+  floater(x, y, mult > 1 ? `${label} +${gained} ×${mult}` : `${label} +${gained}`, color);
+  return gained;
+}
+
 function parSeconds() {
   return Math.max(35, state.data.solutionLength * 1.15);
 }
@@ -168,6 +184,9 @@ function updateHud(now) {
   el('item-hammer').classList.toggle('armed', state.hammerArmed);
   const oil = state.level >= 5 ? 'low — radius shrinks' : state.level >= 3 ? 'half' : 'full';
   el('item-oil').innerHTML = `🪔 Lantern <b>${oil}</b>`;
+  el('item-combo').innerHTML = `🔥 Combo <b>×${comboMult()}</b>`;
+  const daySeed = Math.floor(Date.now() / 86400000) % 100000;
+  el('daily-card').textContent = `📅 Daily descent #${daySeed} · same maze for everyone today`;
   const par = parSeconds();
   const left = Math.max(0, par - elapsedSec(now));
   el('par-fill').style.width = `${Math.round((left / par) * 100)}%`;
@@ -193,6 +212,8 @@ function startLevel(level, keepScore) {
   state.particles = [];
   state.floaters = [];
   state.shake = 0;
+  state.combo = 0;
+  state.comboUntil = 0;
   state.hammerArmed = false;
   state.keysHeld = 0;
   state.gems = 0;
@@ -272,6 +293,15 @@ function stepTo(nx, ny, instant) {
   revealAround(nx, ny);
   collectAt(nx, ny);
   if (!instant) {
+    // Near miss: slipping past the Warden at arm's length pays and chains.
+    if (state.warden && !state.finished &&
+        Math.abs(Math.round(state.warden.x) - nx) + Math.abs(Math.round(state.warden.y) - ny) === 1 &&
+        !(state.wardenFleeUntil && performance.now() < state.wardenFleeUntil) &&
+        (!state.nearMissAt || performance.now() - state.nearMissAt > 2500)) {
+      state.nearMissAt = performance.now();
+      addScore(50, nx, ny, 'CLOSE!', '#ff8fa8');
+      burst(nx, ny, '#ff8fa8', 18, 2);
+    }
     moveWarden();
     usePortal(nx, ny);
   }
@@ -309,10 +339,9 @@ function moveWarden() {
   }
   if (Math.round(state.warden.x) === px && Math.round(state.warden.y) === py) {
     if (fleeing) {
-      state.score += 300;
       audio.key();
-      burst(px, py, '#ffd23e', 40, 3);
-      floater(px, py, 'WARDEN BANISHED +300', '#ffe9a8');
+      burst(px, py, '#ffd23e', 60, 3.4);
+      addScore(300, px, py, 'WARDEN BANISHED', '#ffe9a8');
       toast('You banished the Warden! +300 points.');
       state.warden = { x: data.wardenSpawn[0], y: data.wardenSpawn[1] };
       state.wardenFleeUntil = 0;
@@ -397,10 +426,9 @@ function collectAt(x, y) {
     if (!gem.taken && gem.x === x && gem.y === y) {
       gem.taken = true;
       state.gems++;
-      state.score += 150;
       audio.gem();
       burst(x, y, '#7dd3fc', 16, 1.6);
-      floater(x, y, '+150', '#7dd3fc');
+      addScore(150, x, y, 'GEM', '#7dd3fc');
     }
   }
   for (const flask of data.flasks || []) {
@@ -776,6 +804,7 @@ function setupShot(kind) {
     state.elapsedBefore = 96.2;
     state.score = Math.max(state.score, 2310);
     compassPing();
+    toast('Sunfruit power — you banished the Warden!');
   } else {
     // Cover: level 2 mid-run — key in hand, locked door ahead, Warden
     // hunting, compass trail burning toward the EXIT, map mostly filled.
@@ -817,6 +846,19 @@ function setupShot(kind) {
   state.particles = [];
   state.floaters = [];
   state.shake = 0;
+  if (kind === 'deep') {
+    // Banish climax frame: combo maxed, explosion frozen mid-burst.
+    state.combo = 7;
+    state.comboUntil = performance.now() + 60000;
+    const px = Math.round(state.player.x), py = Math.round(state.player.y);
+    burst(px, py, '#ffd23e', 70, 3.6);
+    burst(px, py, '#ff8fa8', 40, 2.6);
+    floater(px, py, 'WARDEN BANISHED +2400 ×8', '#ffe9a8');
+  }
+  if (kind === 'cover') {
+    state.combo = 3;
+    state.comboUntil = performance.now() + 60000;
+  }
   state.startedAt = performance.now();
   updateHud(performance.now());
 }

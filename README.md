@@ -36,6 +36,8 @@ every file the game loads lives under `game/`.
   labyrinth — tools that rewrite your route.
 - A **sunfruit** in every level: eat it and the hunt flips — the Warden
   flees your light for 8 seconds, and banishing it pays +300.
+- **Combo chain** up to ×8 and **near-miss** bonuses for slipping past the
+  Warden at arm's length, plus a **daily descent** seed shared by everyone.
 - **Dash** (Space) to lunge three tiles, a **time-trial par bar**, and an
   **expedition progress** panel: level select, star ratings and best times
   kept between runs.

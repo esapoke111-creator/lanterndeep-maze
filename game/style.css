@@ -85,6 +85,8 @@ body {
   text-shadow: 0 0 24px rgba(255,180,60,.55), 0 3px 0 rgba(0,0,0,.45);
 }
 .title-kicker { margin: 0; color: #d9c8ff; font-weight: 800; letter-spacing: 1px; }
+.title-faceoff { margin: 0 0 8px; font-size: 44px; line-height: 1; }
+.title-faceoff span { font-size: 20px; font-weight: 900; color: #ff8fa8; vertical-align: middle; letter-spacing: 2px; }
 .title-sub { margin: 0 0 14px; color: #e6d9ba; font-size: 16.5px; line-height: 1.45; }
 .title-features {
   list-style: none; margin: 0 0 18px; padding: 12px 16px; text-align: left;

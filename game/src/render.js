@@ -181,7 +181,7 @@ function drawWarden(ctx, cx, cy, tile, t) {
   const hover = Math.sin(t / 240) * tile * 0.07;
   ctx.save();
   ctx.translate(cx, cy + hover);
-  ctx.scale(1.24, 1.24);
+  ctx.scale(1.55, 1.55);
   const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, tile * 0.95);
   glow.addColorStop(0, 'rgba(255,77,109,.75)');
   glow.addColorStop(1, 'rgba(255,77,109,0)');
@@ -221,7 +221,7 @@ function drawPlayer(ctx, cx, cy, tile, facing, t, moving) {
   const bob = moving ? Math.sin(t / 70) * tile * 0.045 : Math.sin(t / 520) * tile * 0.02;
   ctx.save();
   ctx.translate(cx, cy + bob);
-  ctx.scale(1.24, 1.24);
+  ctx.scale(1.5, 1.5);
   // Lantern glow in the facing hand.
   const lx = facing[0] * tile * 0.34 + tile * 0.3;
   const ly = facing[1] * tile * 0.2 + tile * 0.16;
@@ -589,7 +589,12 @@ export function drawBoard(ctx, canvas, state, t) {
     canvas.width / 2, canvas.height / 2, canvas.height * 0.34,
     canvas.width / 2, canvas.height / 2, canvas.height * 0.82);
   vignette.addColorStop(0, 'rgba(0,0,0,0)');
-  vignette.addColorStop(1, 'rgba(5,3,14,.42)');
+  // Danger vignette: the edges bleed red when the Warden is close.
+  const wardenNear = state.warden &&
+    Math.hypot(state.warden.x - px, state.warden.y - py) <= 3.2;
+  vignette.addColorStop(1, wardenNear
+    ? `rgba(190,18,48,${0.34 + 0.14 * Math.sin(t / 180)})`
+    : 'rgba(5,3,14,.42)');
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   // Level banner in the corner of the board.
