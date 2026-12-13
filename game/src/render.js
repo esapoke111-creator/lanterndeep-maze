@@ -176,8 +176,35 @@ function drawLabel(ctx, cx, cy, tile, text, color) {
   ctx.restore();
 }
 
+// CC0 sprites (Kenney Tiny Dungeon, kenney.nl) with procedural fallback.
+const SPRITES = {};
+for (const name of ['hero', 'warden', 'warden-flee']) {
+  const img = new Image();
+  img.src = `assets/${name}.png`;
+  SPRITES[name] = img;
+}
+function spriteReady(name) {
+  const img = SPRITES[name];
+  return img && img.complete && img.naturalWidth > 0;
+}
+
 // The Warden: a rose-red spectre that hunts the lantern-bearer.
 function drawWarden(ctx, cx, cy, tile, t) {
+  if (spriteReady('warden')) {
+    const hover = Math.sin(t / 240) * tile * 0.07;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, tile * 1.5);
+    glow.addColorStop(0, 'rgba(255,77,109,.8)');
+    glow.addColorStop(1, 'rgba(255,77,109,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy, tile * 1.5, 0, Math.PI * 2); ctx.fill();
+    const s = tile * 2.6;
+    ctx.drawImage(SPRITES.warden, cx - s / 2, cy - s / 2 + hover, s, s);
+    ctx.restore();
+    drawLabel(ctx, cx, cy - tile * 0.95, tile, 'WARDEN!', '#ffb3c2');
+    return;
+  }
   const hover = Math.sin(t / 240) * tile * 0.07;
   ctx.save();
   ctx.translate(cx, cy + hover);
@@ -219,6 +246,19 @@ function drawWarden(ctx, cx, cy, tile, t) {
 
 function drawPlayer(ctx, cx, cy, tile, facing, t, moving) {
   const bob = moving ? Math.sin(t / 70) * tile * 0.045 : Math.sin(t / 520) * tile * 0.02;
+  if (spriteReady('hero')) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, tile * 1.4);
+    glow.addColorStop(0, 'rgba(255,196,77,.75)');
+    glow.addColorStop(1, 'rgba(255,196,77,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy, tile * 1.4, 0, Math.PI * 2); ctx.fill();
+    const s = tile * 2.5;
+    ctx.drawImage(SPRITES.hero, cx - s / 2, cy - s / 2 + bob, s, s);
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.translate(cx, cy + bob);
   ctx.scale(1.78, 1.78);
@@ -294,14 +334,15 @@ export function drawBoard(ctx, canvas, state, t) {
       const explored = state.explored.has(key(x, y));
       const lit = dist <= radius;
       if (!explored && !lit) {
-        // Fog of war: deep indigo with a faint dot grid, never dead black,
-        // so the unexplored labyrinth still reads as a place, not a void.
-        ctx.fillStyle = '#1a1433';
+        // Fog of war, inverted for legibility: the unexplored labyrinth
+        // shows as a dim silhouette (walls vs floor still readable), so the
+        // frame stays a bright maze with darkness only as mood, not void.
+        const fogCell = data.grid[y][x];
+        ctx.fillStyle = (fogCell === TILE.WALL || fogCell === TILE.CRACKED)
+          ? theme.wall : theme.floor;
         ctx.fillRect(sx, sy, tile, tile);
-        ctx.fillStyle = 'rgba(150,130,220,.16)';
-        ctx.beginPath();
-        ctx.arc(sx + tile / 2, sy + tile / 2, Math.max(1.2, tile * 0.05), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = 'rgba(16,10,40,.58)';
+        ctx.fillRect(sx, sy, tile, tile);
         continue;
       }
       const cell = data.grid[y][x];
@@ -521,7 +562,9 @@ export function drawBoard(ctx, canvas, state, t) {
     ctx.save();
     ctx.globalAlpha = 0.9 * fade;
     state.trail.forEach(([x, y], i) => {
-      const r = tile * (0.17 + 0.05 * Math.sin(t / 160 - i * 0.7));
+      // Dots only on explored ground: floating over fog reads as off-path.
+      if (!state.explored.has(key(x, y))) return;
+      const r = tile * (0.13 + 0.04 * Math.sin(t / 160 - i * 0.7));
       ctx.fillStyle = '#fff3c4';
       ctx.beginPath();
       ctx.arc(ox + (x + 0.5) * tile, oy + (y + 0.5) * tile, Math.max(3.4, r * 1.35), 0, Math.PI * 2);
