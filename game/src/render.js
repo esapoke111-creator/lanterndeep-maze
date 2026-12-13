@@ -221,7 +221,7 @@ function drawPlayer(ctx, cx, cy, tile, facing, t, moving) {
   const bob = moving ? Math.sin(t / 70) * tile * 0.045 : Math.sin(t / 520) * tile * 0.02;
   ctx.save();
   ctx.translate(cx, cy + bob);
-  ctx.scale(1.5, 1.5);
+  ctx.scale(1.78, 1.78);
   // Lantern glow in the facing hand.
   const lx = facing[0] * tile * 0.34 + tile * 0.3;
   const ly = facing[1] * tile * 0.2 + tile * 0.16;
@@ -597,6 +597,25 @@ export function drawBoard(ctx, canvas, state, t) {
     : 'rgba(5,3,14,.42)');
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // Center banner for climax moments — readable even as a thumbnail.
+  if (state.banner && state.banner.until > t) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '900 44px system-ui, sans-serif';
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = 'rgba(8,4,20,.92)';
+    const by = canvas.height * 0.42;
+    ctx.strokeText(state.banner.text, canvas.width / 2, by);
+    ctx.fillStyle = state.banner.color || '#ffe9a8';
+    ctx.fillText(state.banner.text, canvas.width / 2, by);
+    if (state.banner.sub) {
+      ctx.font = '900 30px system-ui, sans-serif';
+      ctx.strokeText(state.banner.sub, canvas.width / 2, by + 42);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(state.banner.sub, canvas.width / 2, by + 42);
+    }
+    ctx.restore();
+  }
   // Level banner in the corner of the board.
   ctx.save();
   ctx.font = '900 19px system-ui, sans-serif';

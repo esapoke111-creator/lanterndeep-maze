@@ -46,7 +46,7 @@ body {
 #par-track { flex: 1; height: 12px; background: #171126; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 #par-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #3fe0c5, #ffc44d); border-radius: 999px; transition: width .2s linear; }
 #par-fill.low { background: linear-gradient(90deg, #ff4d6d, #ff9f1c); }
-#board-wrap { position: relative; }
+#board-wrap { position: relative; overflow: hidden; border-radius: 12px; }
 #progress { margin-top: 13px; border-top: 1px solid var(--line); padding-top: 11px; }
 #level-select { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 8px; }
 #level-select button { min-width: 47px; padding: 7px 6px; font-size: 14px; line-height: 1.25; }
@@ -141,7 +141,9 @@ button:hover { background: #3a2c5c; border-color: var(--gold); }
   display: block; width: 100%; height: auto; border-radius: 10px;
   border: 1px solid #0a0714; background: #0d0a18;
 }
-#legend { display: flex; flex-wrap: wrap; gap: 7px 15px; margin: 11px 2px 4px; font-size: 15px; font-weight: 700; color: #e6d9ba; }
+#legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 11px 2px 4px; font-size: 16.5px; font-weight: 800; color: #e6d9ba; }
+#objective-text { font-size: 17px; font-weight: 800; color: #fff3d6; line-height: 1.45; }
+#board { transition: transform .35s ease; }
 #legend .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
 .sw.you { background: #ffd23e; border-radius: 50%; }
 .sw.exit { background: #3fe0c5; }

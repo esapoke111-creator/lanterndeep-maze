@@ -99,8 +99,9 @@ function burst(x, y, color, count, speed) {
 }
 
 function formatTime(sec) {
-  const m = Math.floor(sec / 60);
-  const s = sec - m * 60;
+  const total = Math.round(sec * 10) / 10;
+  const m = Math.floor(total / 60);
+  const s = total - m * 60;
   return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`;
 }
 
@@ -162,6 +163,20 @@ function addScore(base, x, y, label, color) {
   state.comboUntil = performance.now() + 4000;
   floater(x, y, mult > 1 ? `${label} +${gained} ×${mult}` : `${label} +${gained}`, color);
   return gained;
+}
+
+// Camera zoom (Z): punch into the action around the lantern-bearer.
+function toggleZoom() {
+  const board = el('board');
+  state.zoomed = !state.zoomed;
+  if (state.zoomed) {
+    const px = ((state.player.x + 0.5) / state.data.cols) * 100;
+    const py = ((state.player.y + 0.5) / state.data.rows) * 100;
+    board.style.transformOrigin = `${px}% ${py}%`;
+    board.style.transform = 'scale(1.3)';
+  } else {
+    board.style.transform = '';
+  }
 }
 
 function parSeconds() {
@@ -342,6 +357,7 @@ function moveWarden() {
       audio.key();
       burst(px, py, '#ffd23e', 60, 3.4);
       addScore(300, px, py, 'WARDEN BANISHED', '#ffe9a8');
+      state.banner = { text: 'WARDEN BANISHED!', sub: 'the hunt flips', color: '#ffe9a8', until: performance.now() + 2200 };
       toast('You banished the Warden! +300 points.');
       state.warden = { x: data.wardenSpawn[0], y: data.wardenSpawn[1] };
       state.wardenFleeUntil = 0;
@@ -592,6 +608,7 @@ window.addEventListener('keydown', (event) => {
   else if (k === 'h') { audio.ensure(); armHammer(); }
   else if (k === 'r') { startLevel(state.level, false); toast('Level restarted. Timer reset.'); }
   else if (k === 'm') toggleSound();
+  else if (k === 'z') toggleZoom();
   else if (k === 'enter' && state.finished) startLevel(state.level + 1, true);
 });
 
@@ -854,10 +871,12 @@ function setupShot(kind) {
     burst(px, py, '#ffd23e', 70, 3.6);
     burst(px, py, '#ff8fa8', 40, 2.6);
     floater(px, py, 'WARDEN BANISHED +2400 ×8', '#ffe9a8');
+    state.banner = { text: 'WARDEN BANISHED!', sub: '+2400 ×8 COMBO', color: '#ffe9a8', until: performance.now() + 60000 };
   }
   if (kind === 'cover') {
     state.combo = 3;
     state.comboUntil = performance.now() + 60000;
+    toggleZoom();
   }
   state.startedAt = performance.now();
   updateHud(performance.now());
