@@ -1,0 +1,1 @@
+hero.png, warden.png, warden-flee.png: Kenney "Tiny Dungeon" (https://kenney.nl/assets/tiny-dungeon), CC0 1.0 Universal. Downloaded 2026-12-13. Credit not required; given anyway.
