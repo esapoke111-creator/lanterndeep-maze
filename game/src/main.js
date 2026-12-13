@@ -808,6 +808,7 @@ function setupShot(kind) {
   if (state.data.scroll) revealAround(state.data.scroll.x, state.data.scroll.y);
   if (state.data.sunfruit) revealAround(state.data.sunfruit.x, state.data.sunfruit.y);
   renderProgress();
+  state.best = Math.max(state.best || 0, 1450);
   // Keep the demo toast fully visible in the still frame.
   clearTimeout(toast.timer);
   el('toast').classList.add('show');
@@ -820,6 +821,17 @@ function setupShot(kind) {
   updateHud(performance.now());
 }
 
-if (SHOT) setupShot(SHOT);
-else startLevel(1, false);
+el('title-btn').addEventListener('click', () => {
+  audio.ensure();
+  el('title').classList.add('hidden');
+  state.startedAt = performance.now();
+});
+if (SHOT) {
+  setupShot(SHOT);
+  // The start screenshot is the title screen over the live first maze.
+  if (SHOT === 'start') el('title').classList.remove('hidden');
+} else {
+  startLevel(1, false);
+  el('title').classList.remove('hidden');
+}
 requestAnimationFrame(frame);

@@ -181,6 +181,7 @@ function drawWarden(ctx, cx, cy, tile, t) {
   const hover = Math.sin(t / 240) * tile * 0.07;
   ctx.save();
   ctx.translate(cx, cy + hover);
+  ctx.scale(1.24, 1.24);
   const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, tile * 0.95);
   glow.addColorStop(0, 'rgba(255,77,109,.75)');
   glow.addColorStop(1, 'rgba(255,77,109,0)');
@@ -220,6 +221,7 @@ function drawPlayer(ctx, cx, cy, tile, facing, t, moving) {
   const bob = moving ? Math.sin(t / 70) * tile * 0.045 : Math.sin(t / 520) * tile * 0.02;
   ctx.save();
   ctx.translate(cx, cy + bob);
+  ctx.scale(1.24, 1.24);
   // Lantern glow in the facing hand.
   const lx = facing[0] * tile * 0.34 + tile * 0.3;
   const ly = facing[1] * tile * 0.2 + tile * 0.16;
