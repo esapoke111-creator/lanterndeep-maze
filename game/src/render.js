@@ -306,8 +306,15 @@ export function drawBoard(ctx, canvas, state, t) {
       }
       const cell = data.grid[y][x];
       if (cell === TILE.WALL || cell === TILE.CRACKED) {
+        // Extruded south face + contact shadow: walls stand up off the floor.
+        ctx.fillStyle = 'rgba(0,0,0,.38)';
+        ctx.fillRect(sx, sy + tile * 0.86, tile, tile * 0.2);
         ctx.fillStyle = theme.wall;
         ctx.fillRect(sx, sy, tile, tile);
+        ctx.fillStyle = 'rgba(0,0,0,.30)';
+        ctx.fillRect(sx, sy + tile * 0.62, tile, tile * 0.38);
+        ctx.fillStyle = 'rgba(255,255,255,.14)';
+        ctx.fillRect(sx, sy, tile, Math.max(1.5, tile * 0.06));
         ctx.fillStyle = theme.wallTop;
         roundRect(ctx, sx + 1.5, sy + 1.5, tile - 3, tile * 0.62, Math.min(5, tile * 0.16));
         ctx.fill();
@@ -552,6 +559,17 @@ export function drawBoard(ctx, canvas, state, t) {
   }
   if (state.warden && state.explored.has(key(Math.round(state.warden.x), Math.round(state.warden.y)))) {
     drawWarden(ctx, ox + (state.warden.x + 0.5) * tile, oy + (state.warden.y + 0.5) * tile, tile, t);
+  }
+  // Best-run ghost: your fastest clear, racing beside you.
+  if (state.ghost && state.ghost.length > 4) {
+    const idx = Math.min(state.ghost.length - 1, state.steps);
+    const [gx, gy] = state.ghost[idx];
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    drawPlayer(ctx, ox + (gx + 0.5) * tile, oy + (gy + 0.5) * tile, tile,
+      state.facing, t, false);
+    ctx.restore();
+    drawLabel(ctx, ox + (gx + 0.5) * tile, oy + (gy - 0.08) * tile, tile, 'BEST', '#a5f3fc');
   }
   drawPlayer(ctx, ox + (px + 0.5) * tile, oy + (py + 0.5) * tile, tile,
     state.facing, t, state.moving);

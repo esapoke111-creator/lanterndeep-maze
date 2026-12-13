@@ -141,6 +141,10 @@ function renderProgress() {
     btn.addEventListener('click', () => { audio.ensure(); startLevel(level, false); });
     wrap.appendChild(btn);
   }
+  const cleared = Object.keys(progress).length;
+  const totalStars = Object.values(progress).reduce((sum, v) => sum + (v.stars || 0), 0);
+  el('achievements').textContent =
+    `🏅 ${cleared > 0 ? 'First Escape ✓' : 'First Escape'} · ${totalStars >= 6 ? 'Star Collector ✓' : `Stars ${totalStars}/6`} · ${cleared >= 3 ? 'Deep Diver ✓' : 'Deep Diver'} · Warden Banisher`;
   const times = Object.entries(progress)
     .filter(([, v]) => v.best !== null && v.best !== undefined)
     .map(([level, v]) => `L${level} ${formatTime(v.best)}`);
@@ -235,6 +239,10 @@ function startLevel(level, keepScore) {
   state.compass = 3;
   state.hammers = 1;
   state.steps = 0;
+  state.route = [];
+  try {
+    state.ghost = JSON.parse(localStorage.getItem(`lanterndeep-ghost-${level}`) || 'null');
+  } catch { state.ghost = null; }
   if (!keepScore) state.score = 0;
   state.penaltySec = 0;
   state.elapsedBefore = 0;
@@ -308,6 +316,7 @@ function stepTo(nx, ny, instant) {
   revealAround(nx, ny);
   collectAt(nx, ny);
   if (!instant) {
+    state.route.push([nx, ny]);
     // Near miss: slipping past the Warden at arm's length pays and chains.
     if (state.warden && !state.finished &&
         Math.abs(Math.round(state.warden.x) - nx) + Math.abs(Math.round(state.warden.y) - ny) === 1 &&
@@ -524,6 +533,12 @@ function finishLevel() {
   const timeBonus = Math.max(0, Math.round(600 - time * 4));
   const levelScore = 500 + stepBonus + timeBonus;
   state.score += levelScore;
+  // Best-run ghost: keep this run's route if it is the fastest clear yet.
+  const progress = loadProgress();
+  const prevBest = (progress[state.level] || {}).best;
+  if ((prevBest === null || prevBest === undefined || time < prevBest) && state.route.length > 4) {
+    localStorage.setItem(`lanterndeep-ghost-${state.level}`, JSON.stringify(state.route));
+  }
   if (state.score > state.best) {
     state.best = state.score;
     localStorage.setItem('lanterndeep-best', String(state.best));
@@ -877,6 +892,10 @@ function setupShot(kind) {
     state.combo = 3;
     state.comboUntil = performance.now() + 60000;
     toggleZoom();
+    if (state.trail && state.trail.length > 8) {
+      state.ghost = state.trail.slice(0, 40);
+      state.steps = 18;
+    }
   }
   state.startedAt = performance.now();
   updateHud(performance.now());
